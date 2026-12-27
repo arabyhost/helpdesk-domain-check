@@ -28,7 +28,7 @@ window.Facts = (function () {
   function clean(text) {
     let name = String(text || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^.*@/, '').split(/[\/?#:]/)[0].replace(/\.$/, '');
     if (!name) { return ''; }
-    try { name = new URL('http://' + name).hostname; } catch { return ''; } // Arabic and other names become xn--…
+    try { name = new URL('https://' + name).hostname; } catch { return ''; } // Arabic and other names become xn--…
     return /^([a-z0-9_]([a-z0-9_-]*[a-z0-9])?\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/.test(name) ? name : '';
   }
 
