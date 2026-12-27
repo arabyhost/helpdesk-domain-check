@@ -32,19 +32,35 @@ window.Facts = (function () {
     return /^([a-z0-9_]([a-z0-9_-]*[a-z0-9])?\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/.test(name) ? name : '';
   }
 
+  // requests and waits that are still going on, ended together when the desk closes the panel
+  const going = new Set();
+  let closed = false;
+
+  function pause(time) {
+    return new Promise(function (go) {
+      const timer = setTimeout(function () { going.delete(end); go(); }, time);
+      function end() { clearTimeout(timer); going.delete(end); }
+      going.add(end);
+    });
+  }
+
   function json(address, tries) {
     const stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
+    function end() { clearTimeout(timer); going.delete(end); stop.abort(); }
+    going.add(end);
     return fetch(address, { headers: { Accept: 'application/rdap+json, application/json' }, signal: stop.signal, referrerPolicy: 'no-referrer' }).then(function (answer) {
-      clearTimeout(timer);
+      clearTimeout(timer); going.delete(end);
       if (answer.status === 404) { return null; }
       if (!answer.ok) { throw new Error('HTTP ' + answer.status); }
       return answer.json();
     }).catch(function (error) {
-      clearTimeout(timer);
-      if (tries > 1) { return new Promise(function (go) { setTimeout(go, 900); }).then(function () { return json(address, tries - 1); }); }
+      clearTimeout(timer); going.delete(end);
+      if (tries > 1 && !closed) { return pause(900).then(function () { return json(address, tries - 1); }); }
       throw error;
     });
   }
+
+  function leave() { closed = true; going.forEach(function (end) { end(); }); }
 
   // example.com for shop.example.com: the longest part of the name that the registry knows
   function registration(name) {
@@ -121,5 +137,5 @@ window.Facts = (function () {
     });
   }
 
-  return { clean: clean, about: about, isPublicMail: function (name) { return PUBLIC.indexOf(name) >= 0; } };
+  return { clean: clean, about: about, leave: leave, isPublicMail: function (name) { return PUBLIC.indexOf(name) >= 0; } };
 })();

@@ -6,6 +6,7 @@
     locale: 'en',
     ready: function () {
       client.on('app.activated', function () { window.Desk.fit(); });
+      client.on('app.willDestroy', function () { Facts.leave(); });
       return client.get(['currentUser.locale', 'ticket.requester.email']).then(function (d) {
         var short = String(d['currentUser.locale'] || 'en').slice(0, 2).toLowerCase();
         window.Desk.locale = ['ar', 'fr'].indexOf(short) >= 0 ? short : 'en';

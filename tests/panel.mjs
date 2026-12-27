@@ -68,7 +68,7 @@ function dns(url) {
 }
 const SDK = {
   zoho: (who) => `window.ZOHODESK = { extension: { onload: () => Promise.resolve({ locale: '${who.locale}' }) }, get: () => Promise.resolve({ status: 'success', 'ticket.email': '${who.email}' }) };`,
-  zendesk: (who) => `window.heights = []; window.ZAFClient = { init: () => ({ on() {}, get: () => Promise.resolve({ 'currentUser.locale': '${who.locale}', 'ticket.requester.email': '${who.email}' }), invoke: (n, s) => { window.heights.push(s.height); return Promise.resolve(); } }) };`,
+  zendesk: (who) => `window.heights = []; window.heard = {}; window.ZAFClient = { init: () => ({ on: (name, then) => { window.heard[name] = then; }, get: () => Promise.resolve({ 'currentUser.locale': '${who.locale}', 'ticket.requester.email': '${who.email}' }), invoke: (n, s) => { window.heights.push(s.height); return Promise.resolve(); } }) };`,
   freshdesk: (who) => `window.who = { id: 104, email: '${who.email}' };
     window.app = { initialized: () => Promise.resolve({
       events: { on: (name, then) => { window.activate = then; } },
@@ -159,6 +159,22 @@ for (const desk of fdk ? ['freshdesk'] : ['zoho', 'zendesk', 'freshdesk']) {
   check(`${desk}: a registry that is down`, (await page.locator('#app').innerText()).includes("n'a pas répondu"));
   await shot(page, 'fr-silent');
   check(`${desk}: nothing runs over the side`, !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
+
+  if (desk === 'zendesk') {
+    // the ticket is closed while a registry is still thinking, then while the panel waits before it asks again
+    for (const wait of [0, 300]) {
+      page = await open({ locale: 'en', email: 'a@gmail.com' });
+      let asked = 0, ended = 0;
+      page.on('requestfailed', () => { ended++; });
+      await page.route('https://rdap.verisign.com/**', async (route) => { asked++; if (wait) { await route.abort(); } });
+      await page.fill('#domain', 'slow-example.com'); await page.click('button[type=submit]');
+      await page.waitForTimeout(150 + wait);
+      const before = asked;
+      await page.evaluate(() => window.heard['app.willDestroy']());
+      await page.waitForTimeout(1400);
+      check(`zendesk: nothing goes on after the ticket is closed (${wait ? 'pause' : 'request'})`, before === 1 && asked === 1 && ended === 1);
+    }
+  }
 
   if (desk === 'freshdesk') {
     page = await open({ locale: 'en', email: 'mona@example.com' });
