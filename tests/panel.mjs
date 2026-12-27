@@ -52,12 +52,13 @@ const REGISTRY = {
   'example.com': card('example.com', 212, ['client transfer prohibited']),
   'example.net': card('example.net', 11), 'example.org': card('example.org', -6, ['auto renew period']),
   'on-hold-example.com': card('on-hold-example.com', 300, ['client hold']), 'deleted-soon-example.com': card('deleted-soon-example.com', -40, ['redemption period', 'client hold']),
-  'example.co.uk': card('example.co.uk', 90), 'no-dates-example.org': card('no-dates-example.org', null),
+  'example.co.uk': card('example.co.uk', 90), 'no-dates-example.org': card('no-dates-example.org', null), 'strict-example.org': card('strict-example.org', 64),
 };
 const good = { A: ['192.0.2.10'], MX: ['20 alt.aspmx.l.google.com.', '10 aspmx.l.google.com.'], TXT: ['v=spf1 include:_spf.google.com ~all', 'google-site-verification=x'], NS: ['ns1.example-dns.net.', 'ns2.example-dns.net.'], D: ['v=DMARC1; p=reject; rua=mailto:a@example.com'] };
 const ZONES = {
   'example.com': good, 'example.co.uk': good, 'on-hold-example.com': null, 'deleted-soon-example.com': null, 'no-dates-example.org': good, 'no-registry-example.eg': { ...good, MX: ['0 mail.no-registry-example.eg.'] },
   'example.net': { ...good, TXT: ['v=spf1 a ~all', '"v=spf1 mx " "~all"'], D: [] }, 'example.org': { ...good, MX: ['0 .'], A: [] }, 'dns-only-example.com': good,
+  'strict-example.org': good, 'www.strict-example.org': { A: ['192.0.2.10'] }, 'shop.no-registry-example.eg': { A: ['192.0.2.11'] },
 };
 const NUMBER = { A: 1, NS: 2, MX: 15, TXT: 16 };
 function dns(url) {
@@ -101,7 +102,8 @@ for (const desk of fdk ? ['freshdesk'] : ['zoho', 'zendesk', 'freshdesk']) {
       const headers = { 'access-control-allow-origin': '*' };
       if (url.hostname === 'dns.google') { return route.fulfill({ json: dns(url), headers }); }
       if (down) { return route.fulfill({ status: 503, body: '', headers }); }
-      const found = REGISTRY[url.pathname.split('/domain/')[1]];
+      const asked = url.pathname.split('/domain/')[1], found = REGISTRY[asked];
+      if (/^www\.strict-|^refused-/.test(asked)) { return route.fulfill({ status: 400, json: { errorCode: 400 }, headers }); }
       return found ? route.fulfill({ json: found, headers }) : route.fulfill({ status: 404, json: { errorCode: 404 }, headers });
     });
     await page.goto(`${address}/panel.html`);
@@ -142,6 +144,14 @@ for (const desk of fdk ? ['freshdesk'] : ['zoho', 'zendesk', 'freshdesk']) {
   check(`${desk}: a free name`, text.includes('is not registered') && await page.locator('#copy').isHidden());
   text = await ask(page, 'dns-only-example.com');
   check(`${desk}: DNS alive but unknown to the registry is not called free`, text.includes('gave no answer') && !text.includes('not registered'));
+  text = await ask(page, 'www.strict-example.org');
+  check(`${desk}: a registry that refuses names inside a domain`, await page.inputValue('#domain') === 'strict-example.org' && text.includes('64 days left') && !text.includes('No mail server'));
+  text = await ask(page, 'www.strict-free-example.org');
+  check(`${desk}: a free name at such a registry`, text.includes('is not registered'));
+  text = await ask(page, 'refused-example.org');
+  check(`${desk}: a refused question does not make a name free`, text.includes('gave no answer') && !text.includes('not registered'));
+  text = await ask(page, 'shop.no-registry-example.eg');
+  check(`${desk}: the domain of a name whose registry is closed`, await page.inputValue('#domain') === 'no-registry-example.eg' && text.includes('mail.no-registry-example.eg'));
   await page.fill('#domain', 'hello world'); await page.click('button[type=submit]');
   check(`${desk}: not a domain`, (await page.locator('#note').innerText()).includes('not a domain'));
 

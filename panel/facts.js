@@ -51,6 +51,7 @@ window.Facts = (function () {
     return fetch(address, { headers: { Accept: 'application/rdap+json, application/json' }, signal: stop.signal, referrerPolicy: 'no-referrer' }).then(function (answer) {
       clearTimeout(timer); going.delete(end);
       if (answer.status === 404) { return null; }
+      if (answer.status === 400) { return { errorCode: 400 }; } // what some registries say to a name inside a domain
       if (!answer.ok) { throw new Error('HTTP ' + answer.status); }
       return answer.json();
     }).catch(function (error) {
@@ -66,10 +67,12 @@ window.Facts = (function () {
   function registration(name) {
     const labels = name.split('.'), server = SERVER[labels[labels.length - 1]];
     if (!server) { return Promise.resolve({ state: 'closed' }); }
+    let unknown = false;
     function ask(from) {
-      if (labels.length - from < 2) { return Promise.resolve({ state: 'free' }); }
+      if (labels.length - from < 2) { return Promise.resolve({ state: unknown ? 'free' : 'silent' }); }
       const part = labels.slice(from).join('.');
       return json(server + 'domain/' + part, 2).then(function (found) {
+        if (!found || found.errorCode === 404) { unknown = true; }
         if (!found || found.errorCode) { return ask(from + 1); }
         return read(found, part);
       });
@@ -105,6 +108,18 @@ window.Facts = (function () {
     });
   }
 
+  // the domain that shop.example.com.eg is part of, read from the DNS: for registries that are closed or silent
+  function zone(name) {
+    function up(part) {
+      return dns(part, 'NS').then(function (answer) {
+        if (answer.records.length) { return part; }
+        const rest = part.slice(part.indexOf('.') + 1);
+        return answer.missing || answer.broken || rest.indexOf('.') < 0 ? name : up(rest);
+      });
+    }
+    return up(name);
+  }
+
   function mail(records) {
     const hosts = records.map(function (r) { const p = r.split(' '); return { order: Number(p[0]), host: (p[1] || '').toLowerCase().replace(/\.$/, '') }; })
       .filter(function (m) { return m.host; }).sort(function (a, b) { return a.order - b.order; });
@@ -116,24 +131,28 @@ window.Facts = (function () {
   function text(record) { return record.replace(/^"|"$/g, '').replace(/"\s*"/g, ''); }
 
   function about(name) {
-    return registration(name).then(function (domain) {
-      const root = domain.name || name;
-      return Promise.all([dns(root, 'A'), dns(root, 'MX'), dns(root, 'TXT'), dns('_dmarc.' + root, 'TXT'), dns(root, 'NS')]).then(function (d) {
-        const spf = d[2].records.map(text).filter(function (r) { return /^v=spf1(\s|$)/i.test(r); });
-        const dmarc = d[3].records.map(text).filter(function (r) { return /^v=DMARC1/i.test(r); })[0] || '';
-        // a registry that does not know a name whose DNS is alive is a registry that did not answer the question
-        if (domain.state === 'free' && d[4].records.length) { domain = { state: 'silent' }; }
-        return {
-          name: root,
-          domain: domain,
-          dns: { missing: d[0].missing, broken: d[0].broken || d[4].broken },
-          site: d[0].records,
-          mail: mail(d[1].records),
-          spf: spf.length,
-          dmarc: (/;\s*p\s*=\s*(none|quarantine|reject)/i.exec(dmarc) || [])[1] || '',
-          servers: d[4].records.length ? d[4].records.map(function (s) { return s.replace(/\.$/, ''); }).sort() : domain.servers || []
-        };
-      });
+    let domain, root;
+    return registration(name).then(function (found) {
+      domain = found;
+      return found.name || zone(name);
+    }).then(function (found) {
+      root = found;
+      return Promise.all([dns(root, 'A'), dns(root, 'MX'), dns(root, 'TXT'), dns('_dmarc.' + root, 'TXT'), dns(root, 'NS')]);
+    }).then(function (d) {
+      const spf = d[2].records.map(text).filter(function (r) { return /^v=spf1(\s|$)/i.test(r); });
+      const dmarc = d[3].records.map(text).filter(function (r) { return /^v=DMARC1/i.test(r); })[0] || '';
+      // a registry that does not know a name whose DNS is alive is a registry that did not answer the question
+      if (domain.state === 'free' && d[4].records.length) { domain = { state: 'silent' }; }
+      return {
+        name: root,
+        domain: domain,
+        dns: { missing: d[0].missing, broken: d[0].broken || d[4].broken },
+        site: d[0].records,
+        mail: mail(d[1].records),
+        spf: spf.length,
+        dmarc: (/;\s*p\s*=\s*(none|quarantine|reject)/i.exec(dmarc) || [])[1] || '',
+        servers: d[4].records.length ? d[4].records.map(function (s) { return s.replace(/\.$/, ''); }).sort() : domain.servers || []
+      };
     });
   }
 
