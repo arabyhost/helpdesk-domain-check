@@ -121,6 +121,18 @@
     check();
   }
 
+  // other domains that the customer named: one press looks them up
+  function others(names) {
+    const list = (names || []).filter(function (n) { return n !== Facts.clean($('domain').value); });
+    $('others').hidden = !list.length; $('others').textContent = list.length ? t('others') + ' ' : '';
+    list.forEach(function (name) {
+      const b = document.createElement('button'); b.type = 'button'; b.dir = 'ltr'; b.textContent = name;
+      b.addEventListener('click', function () { const was = Facts.clean($('domain').value); $('domain').value = name; check(); others(names.concat(was || [])); });
+      $('others').appendChild(b);
+    });
+    Desk.fit();
+  }
+
   Desk.ready().then(function (start) {
     T = start.strings;
     document.documentElement.lang = Desk.locale;
@@ -130,5 +142,8 @@
     $('copy').addEventListener('click', copy);
     Desk.onTicket = begin; // for a desk that keeps the panel open from one ticket to the next
     begin(start.email);
+    others(start.others);
+    let named = String(start.others);
+    Desk.onOthers = function (names) { if (String(names) !== named) { named = String(names); others(names); } }; // named in a later message
   });
 })();

@@ -10,6 +10,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 SDK = {
     'zoho': 'https://static.zohocdn.com/zohodeskmarketplacesdkstatic/developer_sdk/v1/js/ZohoDeskClientSDK.min.js',
     'zendesk': 'https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js',
+    'crisp': 'https://assets.crisp.chat/widget/javascripts/sdk.min.js',
     'freshdesk': '{{{appclient}}}',  # Freshworks writes the address in when it serves the page
 }
 TEXTS = json.loads((HERE / 'translations/panel.json').read_text(encoding='utf-8'))
@@ -83,6 +84,13 @@ def freshdesk():
     return files
 
 
+def crisp():
+    """A folder for a web server: Crisp shows the page itself inside the conversation."""
+    files = panel('crisp')
+    files['index.html'] = files.pop('panel.html').replace(b'<title>', b'<meta name="robots" content="noindex">\n<title>')
+    return files
+
+
 def write_folder(name, files):
     target = HERE / 'dist' / name
     shutil.rmtree(target, ignore_errors=True)
@@ -108,3 +116,4 @@ if __name__ == '__main__':
     write('arabyhost-domain-check-zoho-desk.zip', zoho())
     write('arabyhost-domain-check-zendesk.zip', zendesk())
     write_folder('freshdesk', freshdesk())
+    write_folder('crisp', crisp())
