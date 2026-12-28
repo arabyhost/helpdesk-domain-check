@@ -11,6 +11,7 @@ SDK = {
     'zoho': 'https://static.zohocdn.com/zohodeskmarketplacesdkstatic/developer_sdk/v1/js/ZohoDeskClientSDK.min.js',
     'zendesk': 'https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js',
     'crisp': 'https://assets.crisp.chat/widget/javascripts/sdk.min.js',
+    'missive': 'https://integrations.missiveapp.com/missive.js',
     'freshdesk': '{{{appclient}}}',  # Freshworks writes the address in when it serves the page
 }
 TEXTS = json.loads((HERE / 'translations/panel.json').read_text(encoding='utf-8'))
@@ -47,7 +48,7 @@ def panel(desk):
         'facts.js': read('panel/facts.js'),
         'registries.js': registries().encode() if desk == 'zoho' else read('panel/registries.js'),
         'strings.js': strings.encode(),
-        'desk.js': read(desk + '/desk.js'),
+        'desk.js': (read('panel/names.js') if desk in ('crisp', 'missive') else b'') + read(desk + '/desk.js'),
     }
 
 
@@ -91,6 +92,17 @@ def crisp():
     return files
 
 
+def missive():
+    """The same for Missive, in its sidebar: a few words of its own, and Missive's colours, light and dark."""
+    files = panel('missive')
+    own = json.loads((HERE / 'missive/strings.json').read_text(encoding='utf-8'))
+    texts = {locale: {**words, **own[locale]} for locale, words in TEXTS.items()}
+    files['strings.js'] = ('window.STRINGS = ' + json.dumps(texts, ensure_ascii=False, indent=1) + ';\n').encode()
+    files['panel.css'] += (HERE / 'missive/missive.css').read_bytes()
+    files['index.html'] = files.pop('panel.html').replace(b'<title>', b'<meta name="robots" content="noindex">\n<title>')
+    return files
+
+
 def write_folder(name, files):
     target = HERE / 'dist' / name
     shutil.rmtree(target, ignore_errors=True)
@@ -117,3 +129,4 @@ if __name__ == '__main__':
     write('arabyhost-domain-check-zendesk.zip', zendesk())
     write_folder('freshdesk', freshdesk())
     write_folder('crisp', crisp())
+    write_folder('missive', missive())

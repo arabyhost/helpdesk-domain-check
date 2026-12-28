@@ -1,0 +1,20 @@
+{
+ "en": {
+  "copy": "Add as a comment for the team",
+  "copied": "Added to the conversation",
+  "clipped": "Copied",
+  "start.empty": "Open a conversation, or write a domain, a web address or an email address."
+ },
+ "ar": {
+  "copy": "أضف النتيجة تعليقًا للفريق",
+  "copied": "أُضيفت إلى المحادثة",
+  "clipped": "نُسخت",
+  "start.empty": "افتح محادثة، أو اكتب دومينًا أو رابطًا أو بريدًا."
+ },
+ "fr": {
+  "copy": "Ajouter en commentaire pour l’équipe",
+  "copied": "Ajouté à la conversation",
+  "clipped": "Copié",
+  "start.empty": "Ouvrez une conversation, ou écrivez un domaine, une adresse web ou un e-mail."
+ }
+}

@@ -1,0 +1,20 @@
+/* Missive tells the page its colours as --missive-… and whether it is dark. Outside Missive the fallbacks apply. */
+:root{--ink:var(--missive-text-color-a,#12262a);--soft:var(--missive-text-color-b,#41585d);--paper:var(--missive-background-color,#fff);--line:var(--missive-border-color,#b9c6c8);--wash:#eef3f3;--go:#062b30;--go-over:#0f434b;--ring:#0a7d6c;--track:#e3eaea;--fine:#0a7d6c;--soon:#96480a;--bad:#9a1f1f;--bad-paper:#fdeceb;--bad-ink:#7d1a1a;color-scheme:light}
+html[data-theme=dark]{--wash:rgba(255,255,255,.08);--go:#0d6f62;--go-over:#0a5d52;--ring:#5fd3bf;--track:rgba(255,255,255,.16);--fine:#4cc3ae;--soon:#ffb774;--bad:#ff9d95;--bad-paper:#5a2323;--bad-ink:#ffdcd9;color-scheme:dark}
+body{color:var(--ink);background:var(--paper)}
+main{max-width:none}
+label,.others,.note,.when,dt{color:var(--soft)}
+input{background:var(--paper);border-color:var(--line)}
+input:focus{outline-color:var(--ring);border-color:var(--ring)}
+button{background:var(--go);border-color:var(--go)}
+button:hover{background:var(--go-over)}
+button:focus-visible{outline-color:var(--ring)}
+button.plain,.others button{color:var(--ink);background:var(--paper);border-color:var(--line)}
+button.plain:hover,.others button,.others button:hover{background:var(--wash)}
+.others button:hover{border-color:var(--ring)}
+.note.bad,.bad .left{color:var(--bad)}
+.soon .left{color:var(--soon)}
+.bar{background:var(--track)}
+.bar i{background:var(--fine)}
+#warnings li{background:var(--wash)}
+#warnings li.bad{background:var(--bad-paper);color:var(--bad-ink)}

@@ -91,6 +91,7 @@
   }
 
   function copy() {
+    if (Desk.keep) { $('copy').textContent = t(Desk.keep(words())); return; } // the desk takes the note itself
     const box = document.createElement('textarea');
     let done = false;
     box.value = words(); box.className = 'away'; document.body.appendChild(box); box.select();

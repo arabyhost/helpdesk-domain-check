@@ -1,6 +1,6 @@
 # ArabyHost Domain Check for help desks
 
-A panel for Zoho Desk, Freshdesk and Crisp that looks up the customer's domain as the ticket opens: when it
+A panel for Zoho Desk, Freshdesk, Crisp and Missive that looks up the customer's domain as the ticket opens: when it
 expires, who the registrar is, where its email goes, whether SPF and DMARC are right, and what is
 wrong, in plain words. English, Arabic and French.
 
@@ -17,6 +17,7 @@ after the @ is used, and shared services such as Gmail are never looked up.
 | Zoho Desk | runs in a real Zoho Desk account. Sent to Zoho Marketplace, under review. |
 | Freshdesk | passes the checks of Freshworks' own developer tool, and the same tests inside its local Freshdesk. Not tried in a real account yet, and not in its marketplace. |
 | Crisp | tested against the published functions of Crisp's own widget kit, in a stand-in inbox. Not tried in a real account yet, and not in its marketplace. The panel is a page on our site: https://arabyhost.com/crisp/ |
+| Missive | tested against the published functions of Missive's JavaScript library, in a stand-in sidebar. Not tried in a real account yet, and not in its list of integrations. The panel is a page on our site: [arabyhost.com/missive](https://arabyhost.com/missive/) |
 
 What each result means, and what to do about it: [when a domain expires, and how to be warned](https://arabyhost.com/en/guides/domain-expiry-monitoring/).
 

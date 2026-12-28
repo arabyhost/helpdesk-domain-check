@@ -4,20 +4,7 @@
   var asked = new URLSearchParams(location.search), short = (asked.get('locale') || asked.get('demo') || navigator.language || 'en').slice(0, 2).toLowerCase();
   var demo = asked.has('demo'), found = [], shown = null, begun = false;
   if (!demo) { history.replaceState(null, '', location.pathname); } // the identifiers that Crisp adds to the address are not needed
-  // sites that people name without meaning a site of their own
-  var KNOWN = /(^|\.)(google|facebook|fb|instagram|whatsapp|wa|youtube|youtu|twitter|x|t|tiktok|linkedin|snapchat|telegram|shopify|myshopify|wordpress|wix|paypal|stripe|apple|microsoft|amazon|github|crisp|bit|gmail|yahoo|hotmail|outlook|prnt|imgur)\.(com|net|org|me|co|be|gl|ly|chat|sc)(\.\w\w)?$/;
-  var DOMAIN = /(?:^|[\s("'<,;:\/@])((?:[a-z0-9\u0621-\u064a](?:[a-z0-9\u0621-\u064a-]*[a-z0-9\u0621-\u064a])?\.)+[a-z]{2,24})(?=$|[\s)"'>,;:!?\/.\u060c\u061b\u061f])/gi;
-  var FILE = /\.(png|jpe?g|gif|webp|svg|pdf|docx?|xlsx?|zip|rar|html?|php|js|css|txt|csv|mp[34]|mov|exe|apk)$/i;
-
-  function add(text) {
-    var m;
-    DOMAIN.lastIndex = 0;
-    while ((m = DOMAIN.exec(String(text)))) {
-      var name = Facts.clean(m[1]).replace(/^www\./, '');
-      if (name && !FILE.test(name) && !KNOWN.test(name) && !Facts.isPublicMail(name) && found.indexOf(name) < 0) { found.push(name); }
-      DOMAIN.lastIndex -= 1; // the space between two names belongs to both
-    }
-  }
+  function add(text) { Names(text, found); }
 
   function gather(data) {
     var c = data && data.data || data || {}, meta = c.meta || {}, own = meta.data || {}, more = c.contact_data || {};
